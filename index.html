@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 GLM Studio Pro — Мультитрековая платформа</title>
+    <style>
+        :root {
+            --bg: #0a0e14;
+            --surface: #131820;
+            --border: #252b36;
+            --text: #c5cdd8;
+            --accent: #5c8bff;
+            --piano: #ff6b6b;
+            --guitar: #51cf66;
+            --drums: #cc7ae4;
+            --smart: #ffa94d;
+            --synth: #4ecdc4;
+            --cell-bg: #1a1f2b;
+            --cell-hover: #252c3a;
+            --playhead: #ff922b;
+            --selected: #3b5bdb;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: var(--bg);
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .app {
+            max-width: 1300px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 8px 0;
+        }
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #5c8bff, #b38bff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .card-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tracks-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        .track-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #161c26;
+            border-radius: 10px;
+            padding: 8px 10px;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .track-row:hover {
+            border-color: #3a4255;
+        }
+        .track-label {
+            min-width: 90px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .track-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        .track-color.piano { background: var(--piano); }
+        .track-color.guitar { background: var(--guitar); }
+        .track-color.drums { background: var(--drums); }
+        .track-color.smart { background: var(--smart); }
+        .track-color.synth { background: var(--synth); }
+        .track-cells {
+            display: flex;
+            gap: 3px;
+            flex: 1;
+            overflow-x: auto;
+            padding: 4px 0;
+            min-height: 38px;
+            align-items: center;
+        }
+        .track-cell {
+            min-width: 34px;
+            height: 34px;
+            background: var(--cell-bg);
+            border-radius: 5px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            transition: 0.1s;
+            user-select: none;
+            position: relative;
+        }
+        .track-cell:hover {
+            background: var(--cell-hover);
+            border-color: #4a5568;
+        }
+        .track-cell.active {
+            background: #2d3b6b;
+            border-color: #5c8bff;
+            color: #fff;
+        }
+        .track-cell.playhead {
+            border-color: var(--playhead) !important;
+            box-shadow: 0 0 10px #ff922b55;
+            z-index: 3;
+        }
+        .track-cell.multi {
+            background: #4a3d6b;
+            border-color: #b38bff;
+        }
+        .add-to-master-btn {
+            padding: 4px 10px;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            background: #1e2533;
+            color: #a0aec0;
+            cursor: pointer;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            transition: 0.2s;
+        }
+        .add-to-master-btn:hover {
+            background: #2d3748;
+            color: #fff;
+        }
+        .master-section {
+            border: 2px solid #ffa94d44;
+            background: #1a1520;
+        }
+        .controls-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn {
+            padding: 8px 16px;
+            border-radius: 25px;
+            border: 1px solid var(--border);
+            background: #1e2533;
+            color: var(--text);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .btn:hover {
+            background: #2d3748;
+        }
+        .btn.primary {
+            background: var(--selected);
+            border-color: #5c8bff;
+            color: #fff;
+        }
+        .btn.danger {
+            background: #9b2c2c;
+            border-color: #f85149;
+        }
+        .btn.record {
+            background: #7a2e2e;
+            animation: none;
+        }
+        .btn.record.active {
+            animation: pulse 0.7s infinite;
+            background: #c92a2a;
+        }
+        @keyframes pulse {
+            0%,100% { box-shadow: 0 0 0 0 #f8514966; }
+            50% { box-shadow: 0 0 0 10px #f8514900; }
+        }
+        .text-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 8px 14px;
+            border-radius: 25px;
+            border: 1px solid var(--border);
+            background: #0d1117;
+            color: #e2e8f0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        .text-input::placeholder {
+            color: #4a5568;
+        }
+        .tempo-slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #161c26;
+            padding: 8px 16px;
+            border-radius: 25px;
+            border: 1px solid var(--border);
+        }
+        .tempo-slider-container input[type="range"] {
+            width: 120px;
+            accent-color: #5c8bff;
+        }
+        .tempo-slider-container span {
+            font-weight: 700;
+            min-width: 45px;
+            text-align: center;
+            color: #ffa94d;
+        }
+        .smart-mode-selector {
+            display: flex;
+            gap: 6px;
+            background: #0d1117;
+            border-radius: 25px;
+            padding: 4px;
+        }
+        .smart-mode-btn {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: none;
+            background: transparent;
+            color: #8b949e;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+        .smart-mode-btn.active {
+            background: #5c8bff33;
+            color: #5c8bff;
+            box-shadow: 0 0 8px #5c8bff44;
+        }
+        .file-upload-area {
+            border: 2px dashed #3a4255;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 8px;
+        }
+        .file-upload-area:hover {
+            border-color: #5c8bff;
+            background: #1a2240;
+        }
+        .smart-sounds-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .smart-sound-tag {
+            padding: 4px 10px;
+            background: #252d3b;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .smart-sound-tag button {
+            background: none;
+            border: none;
+            color: #f85149;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        /* Синтезатор */
+        .synth-panel {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .knob-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.75rem;
+            color: #a0aec0;
+        }
+        .knob {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #1a1f2b;
+            border: 2px solid #3a4255;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-weight: 700;
+            font-size: 0.7rem;
+            user-select: none;
+        }
+        .knob:hover {
+            border-color: #5c8bff;
+        }
+        .waveform-selector {
+            display: flex;
+            gap: 4px;
+            background: #0d1117;
+            border-radius: 20px;
+            padding: 4px;
+        }
+        .wave-btn {
+            padding: 4px 12px;
+            border-radius: 15px;
+            border: none;
+            background: transparent;
+            color: #8b949e;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .wave-btn.active {
+            background: #4ecdc433;
+            color: #4ecdc4;
+        }
+        .status-bar {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            font-size: 0.8rem;
+            color: #7a8599;
+        }
+        .format-help {
+            background: #1a2240;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.8rem;
+            color: #8b949e;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+        .format-help code {
+            background: #0d1117;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #ffa94d;
+        }
+        hr {
+            border-color: #252b36;
+            margin: 8px 0;
+        }
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d1117;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3a4255;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Заголовок -->
+        <div class="header">
+            <div class="logo">🎼 GLM Studio Pro</div>
+            <div class="status-bar">
+                <span>📋 Позиция: <strong id="playheadDisplay">0</strong></span>
+                <span>🎵 Длина: <strong id="trackLengthDisplay">32</strong></span>
+                <span>⌨️ Клавиши: йцукенгшщзхъ / фывапролджэ / ячсмитьбю</span>
+            </div>
+        </div>
+
+        <!-- Темп -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">⏱️ Темп воспроизведения</div>
+            </div>
+            <div class="controls-row">
+                <div class="tempo-slider-container">
+                    <span>🐢</span>
+                    <input type="range" id="tempoSlider" min="60" max="300" value="180" step="5">
+                    <span>🐇</span>
+                    <span id="tempoValue">180 BPM</span>
+                </div>
+                <button class="btn" id="halfTempoBtn">½</button>
+                <button class="btn" id="doubleTempoBtn">2×</button>
+                <button class="btn" id="resetTempoBtn">Сброс</button>
+            </div>
+        </div>
+
+        <!-- Синтезатор -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">🎛️ Синтезатор (5-й инструмент)</div>
+            </div>
+            <div class="synth-panel">
+                <div class="waveform-selector" id="waveformSelector">
+                    <button class="wave-btn active" data-wave="sine">∿ Sine</button>
+                    <button class="wave-btn" data-wave="square">⊡ Square</button>
+                    <button class="wave-btn" data-wave="sawtooth">⋁ Saw</button>
+                    <button class="wave-btn" data-wave="triangle">∆ Tri</button>
+                </div>
+                <div class="knob-container">
+                    <div class="knob" id="attackKnob" title="Attack">A</div>
+                    <span>Attack: <strong id="attackVal">0.01</strong>s</span>
+                </div>
+                <div class="knob-container">
+                    <div class="knob" id="releaseKnob" title="Release">R</div>
+                    <span>Release: <strong id="releaseVal">0.3</strong>s</span>
+                </div>
+                <div class="knob-container">
+                    <div class="knob" id="filterKnob" title="Filter">F</div>
+                    <span>Filter: <strong id="filterVal">2000</strong>Hz</span>
+                </div>
+                <div class="knob-container">
+                    <div class="knob" id="volumeKnob" title="Volume">V</div>
+                    <span>Vol: <strong id="volumeVal">0.3</strong></span>
+                </div>
+                <button class="btn" id="resetSynthBtn">Сброс синтезатора</button>
+            </div>
+        </div>
+
+        <!-- Дорожки инструментов -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">🎹 Дорожки инструментов</div>
+                <div class="controls-row">
+                    <button class="btn" id="addColumnsBtn">➕ 8</button>
+                    <button class="btn" id="removeColumnsBtn">➖ 8</button>
+                    <input type="number" id="customLengthInput" class="text-input" placeholder="Длина" min="4" max="256" value="32" style="width:80px;">
+                    <button class="btn" id="setLengthBtn">✓</button>
+                </div>
+            </div>
+            <div class="tracks-container" id="tracksContainer"></div>
+        </div>
+
+        <!-- Общая лента -->
+        <div class="card master-section">
+            <div class="card-header">
+                <div class="card-title">🎧 Общая лента</div>
+                <button class="btn primary" id="renderMasterBtn">🔄 Обновить</button>
+            </div>
+            <div class="track-cells" id="masterTrack" style="flex-wrap: wrap; gap: 4px; min-height: 44px; padding: 8px;"></div>
+        </div>
+
+        <!-- Smart Drum -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">🤖 Smart Drum — загрузка звуков</div>
+                <div class="smart-mode-selector" id="smartModeSelector">
+                    <button class="smart-mode-btn active" data-mode="separate">🎵 Отдельные звуки</button>
+                    <button class="smart-mode-btn" data-mode="single">🎤 Один звук (смена тона)</button>
+                </div>
+            </div>
+            <div class="file-upload-area" id="smartUploadArea">
+                <p>🎤 Перетащите аудиофайл или кликните (макс. 5 сек)</p>
+                <select id="smartNoteSelect" style="margin:8px; padding:6px 12px; border-radius:15px; background:#1e2533; color:#fff; border:1px solid #3a4255;">
+                    <option value="до">до</option><option value="ре">ре</option><option value="ми">ми</option>
+                    <option value="фа">фа</option><option value="соль">соль</option><option value="ля">ля</option>
+                    <option value="си">си</option><option value="до2">до2</option><option value="ре2">ре2</option>
+                    <option value="ми2">ми2</option><option value="фа2">фа2</option>
+                </select>
+                <input type="file" id="smartSoundFile" accept="audio/*" style="display:none;">
+                <button class="btn primary" id="uploadSmartSoundBtn">📁 Загрузить</button>
+            </div>
+            <div class="smart-sounds-list" id="smartSoundsList"></div>
+            <div id="singleSoundInfo" style="display:none; margin-top:8px; padding:8px; background:#1a2240; border-radius:8px; font-size:0.8rem;">
+                🎤 Один звук загружен. Ноты меняют его тон.
+            </div>
+        </div>
+
+        <!-- Ввод текста -->
+        <div class="card">
+            <div class="card-title">✍️ Ввод мелодии текстом</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+                <span style="font-size:0.85rem; color:#8b949e;">Инструмент:</span>
+                <select id="textInputInstrument" style="padding:6px 12px; border-radius:15px; background:#1e2533; color:#fff; border:1px solid #3a4255;">
+                    <option value="piano">🎹 Пианино</option>
+                    <option value="guitar">🎸 Гитара</option>
+                    <option value="drums">🥁 Барабаны</option>
+                    <option value="smart">🤖 Smart Drum</option>
+                    <option value="synth">🎛️ Синтезатор</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" class="text-input" id="songTextInput" placeholder="вдлаповадлова...">
+                <button class="btn primary" id="applyTextBtn">📝 Применить к выбранному</button>
+                <button class="btn primary" id="applyMultiTextBtn" style="background:#ffa94d; border-color:#ffa94d;">🎼 Применить ко всем</button>
+                <button class="btn danger" id="clearAllBtn">🗑 Очистить всё</button>
+            </div>
+            <div class="format-help">
+                <strong>📝 Обычный ввод:</strong> Буквы применяются к выбранному инструменту.<br>
+                <strong>🎼 Мульти-ввод (все инструменты сразу):</strong><br>
+                <code>P:вдлапова G:фывапрол D:йцукенгш S:ячсмить Y:вдлапо</code><br>
+                где <code>P:</code> = Пианино, <code>G:</code> = Гитара, <code>D:</code> = Барабаны, <code>S:</code> = Smart Drum, <code>Y:</code> = Синтезатор<br>
+                Можно указывать не все инструменты, например: <code>P:вдлап G:фыва Y:вдлап</code>
+            </div>
+        </div>
+
+        <!-- Управление -->
+        <div class="card">
+            <div class="controls-row" style="justify-content: space-between;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn" id="rewindBtn">⏪ Tab/Q</button>
+                    <button class="btn primary" id="playBtn">▶ Воспроизвести</button>
+                    <button class="btn" id="forwardBtn">⏩ W</button>
+                    <button class="btn record" id="recordBtn">⏺ Запись (R)</button>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn" id="saveGLMBtn">💾 Сохранить .glm</button>
+                    <button class="btn" id="loadGLMBtn">📂 Загрузить .glm</button>
+                    <input type="file" id="loadGLMInput" accept=".glm" style="display:none;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ============ НАСТРОЙКИ ============
+            const ROW1 = 'йцукенгшщзхъ'.split('');
+            const ROW2 = 'фывапролджэ'.split('');
+            const ROW3 = 'ячсмитьбю'.split('');
+            const ALL_ROWS = [ROW1, ROW2, ROW3];
+
+            const noteMap = {
+                'й':'до','ц':'ре','у':'ми','к':'фа','е':'соль','н':'ля','г':'си','ш':'до2','щ':'ре2','з':'ми2','х':'фа2','ъ':'фа2',
+                'ф':'до','ы':'ре','в':'ми','а':'фа','п':'соль','р':'ля','о':'си','л':'до2','д':'ре2','ж':'ми2','э':'фа2',
+                'я':'до','ч':'ре','с':'ми','м':'фа','и':'соль','т':'ля','ь':'си','б':'до2','ю':'ре2'
+            };
+
+            const noteFrequencies = {
+                'до': 261.63, 'ре': 293.66, 'ми': 329.63, 'фа': 349.23,
+                'соль': 392, 'ля': 440, 'си': 493.88,
+                'до2': 523.25, 'ре2': 587.33, 'ми2': 659.25, 'фа2': 698.46
+            };
+
+            const INSTRUMENTS = ['piano', 'guitar', 'drums', 'smart', 'synth'];
+            const INST_NAMES = {
+                piano: 'Пианино', guitar: 'Гитара', drums: 'Барабаны', smart: 'Smart Drum', synth: 'Синтезатор'
+            };
+            const MULTI_INST_KEYS = {
+                'P': 'piano', 'p': 'piano',
+                'G': 'guitar', 'g': 'guitar',
+                'D': 'drums', 'd': 'drums',
+                'S': 'smart', 's': 'smart',
+                'Y': 'synth', 'y': 'synth'
+            };
+
+            // ============ СОСТОЯНИЕ ============
+            let trackLength = 32;
+            let tracks = {};
+            INSTRUMENTS.forEach(inst => { tracks[inst] = new Array(trackLength).fill(null).map(() => new Set()); });
+
+            let playhead = 0;
+            let isPlaying = false;
+            let playInterval = null;
+            let isRecording = false;
+            let audioCtx = null;
+            let currentInstrument = 'piano';
+            let currentBPM = 180;
+            let smartMode = 'separate';
+            let smartSounds = {};
+            let singleSmartBuffer = null;
+
+            // Синтезатор
+            let synthParams = {
+                waveform: 'sine',
+                attack: 0.01,
+                release: 0.3,
+                filter: 2000,
+                volume: 0.3
+            };
+
+            // Запись — храним события с метками времени
+            let recordingStartTime = 0;
+            let recordingEvents = []; // { inst, note, time }
+            let lastRecordingStep = -1;
+            let recordingInterval = null;
+
+            // ============ DOM ============
+            const tracksContainer = document.getElementById('tracksContainer');
+            const masterTrackEl = document.getElementById('masterTrack');
+            const playheadDisplay = document.getElementById('playheadDisplay');
+            const trackLengthDisplay = document.getElementById('trackLengthDisplay');
+            const tempoSlider = document.getElementById('tempoSlider');
+            const tempoValue = document.getElementById('tempoValue');
+            const songTextInput = document.getElementById('songTextInput');
+            const textInputInstrument = document.getElementById('textInputInstrument');
+            const applyTextBtn = document.getElementById('applyTextBtn');
+            const applyMultiTextBtn = document.getElementById('applyMultiTextBtn');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const addColumnsBtn = document.getElementById('addColumnsBtn');
+            const removeColumnsBtn = document.getElementById('removeColumnsBtn');
+            const customLengthInput = document.getElementById('customLengthInput');
+            const setLengthBtn = document.getElementById('setLengthBtn');
+            const renderMasterBtn = document.getElementById('renderMasterBtn');
+            const playBtn = document.getElementById('playBtn');
+            const recordBtn = document.getElementById('recordBtn');
+            const rewindBtn = document.getElementById('rewindBtn');
+            const forwardBtn = document.getElementById('forwardBtn');
+            const saveGLMBtn = document.getElementById('saveGLM');
+            const loadGLMBtn = document.getElementById('loadGLMBtn');
+            const loadGLMInput = document.getElementById('loadGLMInput');
+            const smartUploadArea = document.getElementById('smartUploadArea');
+            const smartSoundFile = document.getElementById('smartSoundFile');
+            const smartNoteSelect = document.getElementById('smartNoteSelect');
+            const uploadSmartSoundBtn = document.getElementById('uploadSmartSoundBtn');
+            const smartSoundsList = document.getElementById('smartSoundsList');
+            const smartModeSelector = document.getElementById('smartModeSelector');
+            const singleSoundInfo = document.getElementById('singleSoundInfo');
+            const halfTempoBtn = document.getElementById('halfTempoBtn');
+            const doubleTempoBtn = document.getElementById('doubleTempoBtn');
+            const resetTempoBtn = document.getElementById('resetTempoBtn');
+            const waveformSelector = document.getElementById('waveformSelector');
+            const resetSynthBtn = document.getElementById('resetSynthBtn');
+            const attackKnob = document.getElementById('attackKnob');
+            const releaseKnob = document.getElementById('releaseKnob');
+            const filterKnob = document.getElementById('filterKnob');
+            const volumeKnob = document.getElementById('volumeKnob');
+            const attackVal = document.getElementById('attackVal');
+            const releaseVal = document.getElementById('releaseVal');
+            const filterVal = document.getElementById('filterVal');
+            const volumeVal = document.getElementById('volumeVal');
+
+            // ============ АУДИО ============
+            function getAudioContext() {
+                if (!audioCtx) {
+                    audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            }
+
+            function playNoteSound(instrument, note) {
+                try {
+                    const ctx = getAudioContext();
+                    const now = ctx.currentTime;
+
+                    if (instrument === 'smart') {
+                        if (smartMode === 'separate' && smartSounds[note]) {
+                            const source = ctx.createBufferSource();
+                            source.buffer = smartSounds[note];
+                            const gain = ctx.createGain();
+                            gain.gain.setValueAtTime(0.8, now);
+                            source.connect(gain);
+                            gain.connect(ctx.destination);
+                            source.start(now);
+                            return;
+                        } else if (smartMode === 'single' && singleSmartBuffer) {
+                            const freq = noteFrequencies[note] || 440;
+                            const playbackRate = freq / 440;
+                            const source = ctx.createBufferSource();
+                            source.buffer = singleSmartBuffer;
+                            source.playbackRate.setValueAtTime(playbackRate, now);
+                            const gain = ctx.createGain();
+                            gain.gain.setValueAtTime(0.8, now);
+                            source.connect(gain);
+                            gain.connect(ctx.destination);
+                            source.start(now);
+                            return;
+                        }
+                    }
+
+                    if (instrument === 'synth') {
+                        playSynthSound(note);
+                        return;
+                    }
+
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    const freq = noteFrequencies[note] || 440;
+
+                    switch (instrument) {
+                        case 'piano':
+                            osc.type = 'triangle';
+                            gain.gain.setValueAtTime(0.3, now);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                            break;
+                        case 'guitar':
+                            osc.type = 'sawtooth';
+                            gain.gain.setValueAtTime(0.2, now);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                            break;
+                        case 'drums':
+                            osc.type = 'square';
+                            gain.gain.setValueAtTime(0.25, now);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                            break;
+                        default:
+                            osc.type = 'sine';
+                            gain.gain.setValueAtTime(0.2, now);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    }
+
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } catch (e) {
+                    console.warn('Audio error:', e);
+                }
+            }
+
+            function playSynthSound(note) {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+                const freq = noteFrequencies[note] || 440;
+                
+                const osc = ctx.createOscillator();
+                const filter = ctx.createBiquadFilter();
+                const gain = ctx.createGain();
+                
+                osc.type = synthParams.waveform;
+                osc.frequency.setValueAtTime(freq, now);
+                
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(synthParams.filter, now);
+                filter.Q.setValueAtTime(1, now);
+                
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(synthParams.volume, now + synthParams.attack);
+                gain.gain.setValueAtTime(synthParams.volume, now + synthParams.attack);
+                gain.gain.linearRampToValueAtTime(0.001, now + synthParams.attack + synthParams.release);
+                
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                
+                osc.start(now);
+                osc.stop(now + synthParams.attack + synthParams.release + 0.1);
+            }
+
+            function playColumn(index) {
+                if (index >= trackLength) return;
+                INSTRUMENTS.forEach(inst => {
+                    const notes = tracks[inst][index];
+                    notes.forEach(note => playNoteSound(inst, note));
+                });
+            }
+
+            // ============ ТЕМП ============
+            function getIntervalFromBPM(bpm) {
+                return (60 / bpm) * 1000 / 2;
+            }
+
+            function updateTempoDisplay() {
+                tempoSlider.value = currentBPM;
+                tempoValue.textContent = currentBPM + ' BPM';
+            }
+
+            function setTempo(bpm) {
+                currentBPM = Math.max(40, Math.min(400, bpm));
+                updateTempoDisplay();
+                if (isPlaying) {
+                    stopPlayback();
+                    startPlayback();
+                }
+            }
+
+            // ============ ВОСПРОИЗВЕДЕНИЕ ============
+            function stopPlayback() {
+                if (playInterval) { clearInterval(playInterval); playInterval = null; }
+                isPlaying = false;
+                playBtn.textContent = '▶ Воспроизвести';
+            }
+
+            function startPlayback() {
+                if (isPlaying) { stopPlayback(); return; }
+                isPlaying = true;
+                playBtn.textContent = '⏸ Пауза';
+                playColumn(playhead);
+                renderAll();
+                const interval = getIntervalFromBPM(currentBPM);
+                playInterval = setInterval(() => {
+                    playhead = (playhead + 1) % trackLength;
+                    playColumn(playhead);
+                    renderAll();
+                }, interval);
+            }
+
+            function movePlayhead(delta) {
+                playhead = (playhead + delta + trackLength) % trackLength;
+                renderAll();
+                if (isPlaying) { stopPlayback(); startPlayback(); }
+            }
+
+            // ============ ЗАПИСЬ ============
+            function startRecording() {
+                isRecording = true;
+                recordBtn.classList.add('active');
+                recordBtn.textContent = '⏺ Запись ON (R)';
+                recordingEvents = [];
+                recordingStartTime = performance.now();
+                lastRecordingStep = playhead;
+                // Запускаем воспроизведение при записи
+                if (!isPlaying) startPlayback();
+            }
+
+            function stopRecording() {
+                isRecording = false;
+                recordBtn.classList.remove('active');
+                recordBtn.textContent = '⏺ Запись (R)';
+            }
+
+            function recordNoteEvent(instrument, note) {
+                if (!isRecording) return false;
+                const now = performance.now();
+                const elapsed = (now - recordingStartTime) / 1000; // в секундах
+                recordingEvents.push({
+                    instrument: instrument,
+                    note: note,
+                    time: elapsed
+                });
+                return true;
+            }
+
+            // Применить записанные события к дорожкам
+            function applyRecordingToTracks() {
+                if (recordingEvents.length === 0) return;
+                
+                // Сортируем по времени
+                recordingEvents.sort((a, b) => a.time - b.time);
+                
+                const stepDuration = (60 / currentBPM) * 2; // длительность одного шага в секундах
+                let startStep = lastRecordingStep;
+                
+                recordingEvents.forEach(event => {
+                    const stepOffset = Math.round(event.time / stepDuration);
+                    const targetStep = (startStep + stepOffset) % trackLength;
+                    addNoteToTrack(event.instrument, targetStep, event.note);
+                });
+                
+                // Перемещаем playhead на следующий шаг после последнего события
+                if (recordingEvents.length > 0) {
+                    const lastEvent = recordingEvents[recordingEvents.length - 1];
+                    const stepOffset = Math.round(lastEvent.time / stepDuration);
+                    playhead = (startStep + stepOffset + 1) % trackLength;
+                }
+                
+                recordingEvents = [];
+                renderAll();
+            }
+
+            // ============ ДЛИНА ============
+            function resizeTracks(newLength) {
+                if (newLength < 4) newLength = 4;
+                if (newLength > 256) newLength = 256;
+                INSTRUMENTS.forEach(inst => {
+                    const old = tracks[inst];
+                    const arr = new Array(newLength).fill(null).map(() => new Set());
+                    for (let i = 0; i < Math.min(old.length, newLength); i++) {
+                        arr[i] = new Set(old[i]);
+                    }
+                    tracks[inst] = arr;
+                });
+                trackLength = newLength;
+                if (playhead >= trackLength) playhead = trackLength - 1;
+                trackLengthDisplay.textContent = trackLength;
+                customLengthInput.value = trackLength;
+                stopPlayback();
+                renderAll();
+            }
+
+            // ============ ДОРОЖКИ ============
+            function toggleNoteInTrack(instrument, colIndex, note) {
+                if (colIndex >= trackLength || colIndex < 0) return;
+                const noteSet = tracks[instrument][colIndex];
+                if (noteSet.has(note)) noteSet.delete(note);
+                else noteSet.add(note);
+            }
+
+            function addNoteToTrack(instrument, colIndex, note) {
+                if (colIndex >= trackLength || colIndex < 0) return;
+                tracks[instrument][colIndex].add(note);
+            }
+
+            function clearAllTracks() {
+                INSTRUMENTS.forEach(inst => {
+                    tracks[inst] = new Array(trackLength).fill(null).map(() => new Set());
+                });
+                playhead = 0;
+                stopPlayback();
+                renderAll();
+            }
+
+            // ============ ПРИМЕНЕНИЕ ТЕКСТА ============
+            function applyTextToInstrument(text, instrument) {
+                const chars = text.toLowerCase().split('');
+                let col = 0;
+                for (let char of chars) {
+                    if (col >= trackLength) break;
+                    const note = noteMap[char];
+                    if (note) {
+                        addNoteToTrack(instrument, col, note);
+                        col++;
+                    }
+                }
+            }
+
+            function applyMultiText(text) {
+                const regex = /([PGDSYpgdsy]):([а-яёъ]+)/g;
+                let match;
+                let found = false;
+                while ((match = regex.exec(text)) !== null) {
+                    found = true;
+                    const key = match[1];
+                    const melody = match[2];
+                    const instrument = MULTI_INST_KEYS[key];
+                    if (instrument && melody) {
+                        applyTextToInstrument(melody, instrument);
+                    }
+                }
+                if (!found) {
+                    alert('❌ Формат не распознан. Используйте: P:мелодия G:мелодия D:мелодия S:мелодия Y:мелодия');
+                    return false;
+                }
+                return true;
+            }
+
+            // ============ РЕНДЕР ============
+            function getNoteForPosition(row, col) {
+                const rowKeys = ALL_ROWS[row];
+                if (!rowKeys || col >= rowKeys.length) return null;
+                const key = rowKeys[col];
+                return noteMap[key] || null;
+            }
+
+            function renderAll() {
+                renderTracks();
+                renderMasterTrack();
+                playheadDisplay.textContent = playhead;
+                trackLengthDisplay.textContent = trackLength;
+                updateSmartSoundsList();
+            }
+
+            function renderTracks() {
+                tracksContainer.innerHTML = '';
+                INSTRUMENTS.forEach(inst => {
+                    const row = document.createElement('div');
+                    row.className = 'track-row';
+                    const label = document.createElement('div');
+                    label.className = 'track-label';
+                    label.innerHTML = `<span class="track-color ${inst}"></span>${INST_NAMES[inst]}`;
+                    row.appendChild(label);
+                    const cellsContainer = document.createElement('div');
+                    cellsContainer.className = 'track-cells';
+                    for (let col = 0; col < trackLength; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'track-cell';
+                        if (col === playhead) cell.classList.add('playhead');
+                        const notes = tracks[inst][col];
+                        if (notes.size > 0) {
+                            cell.classList.add('active');
+                            cell.textContent = Array.from(notes).map(n => n.slice(0,2)).join(',');
+                        } else {
+                            cell.textContent = '·';
+                        }
+                        cell.addEventListener('click', (e) => {
+                            const note = getNoteForPosition(0, col % ROW1.length);
+                            if (note) {
+                                toggleNoteInTrack(inst, col, note);
+                                if (!isPlaying) playNoteSound(inst, note);
+                                renderAll();
+                            }
+                        });
+                        cellsContainer.appendChild(cell);
+                    }
+                    row.appendChild(cellsContainer);
+                    const addBtn = document.createElement('button');
+                    addBtn.className = 'add-to-master-btn';
+                    addBtn.textContent = '📤 На общую';
+                    addBtn.addEventListener('click', () => { renderMasterTrack(); });
+                    row.appendChild(addBtn);
+                    tracksContainer.appendChild(row);
+                });
+            }
+
+            function renderMasterTrack() {
+                masterTrackEl.innerHTML = '';
+                for (let col = 0; col < trackLength; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'track-cell';
+                    if (col === playhead) cell.classList.add('playhead');
+                    const allNotes = new Map();
+                    INSTRUMENTS.forEach(inst => {
+                        tracks[inst][col].forEach(note => {
+                            if (!allNotes.has(note)) allNotes.set(note, new Set());
+                            allNotes.get(note).add(inst);
+                        });
+                    });
+                    if (allNotes.size > 0) {
+                        cell.classList.add('multi');
+                        const parts = [];
+                        allNotes.forEach((insts, note) => {
+                            const instAbbr = Array.from(insts).map(i => i[0].toUpperCase()).join('');
+                            parts.push(`${instAbbr}:${note.slice(0,2)}`);
+                        });
+                        cell.textContent = parts.join('|');
+                        cell.style.fontSize = '0.6rem';
+                    } else {
+                        cell.textContent = '·';
+                    }
+                    masterTrackEl.appendChild(cell);
+                }
+            }
+
+            // ============ SMART DRUM ============
+            function updateSmartSoundsList() {
+                if (smartMode === 'separate') {
+                    const notes = Object.keys(smartSounds);
+                    if (notes.length === 0) {
+                        smartSoundsList.innerHTML = '<span style="color:#7a8599; font-size:0.8rem;">Нет звуков</span>';
+                    } else {
+                        smartSoundsList.innerHTML = notes.map(note =>
+                            `<span class="smart-sound-tag">🎵 ${note} <button onclick="window._removeSmartSound('${note}')">×</button></span>`
+                        ).join('');
+                    }
+                } else {
+                    if (singleSmartBuffer) {
+                        smartSoundsList.innerHTML = '<span class="smart-sound-tag">🎤 Один звук <button onclick="window._removeSingleSound()">×</button></span>';
+                    } else {
+                        smartSoundsList.innerHTML = '<span style="color:#7a8599; font-size:0.8rem;">Нет звука</span>';
+                    }
+                }
+            }
+
+            window._removeSmartSound = function(note) { delete smartSounds[note]; updateSmartSoundsList(); };
+            window._removeSingleSound = function() { singleSmartBuffer = null; updateSmartSoundsList();
+                singleSoundInfo.style.display = 'none'; };
+
+            function trimAudioBuffer(buffer, maxDuration = 5) {
+                const ctx = getAudioContext();
+                const sampleRate = buffer.sampleRate;
+                const maxSamples = maxDuration * sampleRate;
+                if (buffer.length <= maxSamples) return buffer;
+                const newBuffer = ctx.createBuffer(buffer.numberOfChannels, maxSamples, sampleRate);
+                for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+                    const oldData = buffer.getChannelData(channel);
+                    const newData = newBuffer.getChannelData(channel);
+                    for (let i = 0; i < maxSamples; i++) newData[i] = oldData[i];
+                }
+                return newBuffer;
+            }
+
+            function loadSmartSoundSeparate(file, note) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const ctx = getAudioContext();
+                    ctx.decodeAudioData(e.target.result, (buffer) => {
+                        smartSounds[note] = trimAudioBuffer(buffer, 5);
+                        updateSmartSoundsList();
+                        alert(`✅ Звук для "${note}" загружен`);
+                    }, () => alert('❌ Ошибка декодирования'));
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            function loadSmartSoundSingle(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const ctx = getAudioContext();
+                    ctx.decodeAudioData(e.target.result, (buffer) => {
+                        singleSmartBuffer = trimAudioBuffer(buffer, 5);
+                        singleSoundInfo.style.display = 'block';
+                        updateSmartSoundsList();
+                        alert('✅ Один звук загружен');
+                    }, () => alert('❌ Ошибка декодирования'));
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            function handleSmartFileUpload(file) {
+                if (smartMode === 'separate') loadSmartSoundSeparate(file, smartNoteSelect.value);
+                else loadSmartSoundSingle(file);
+            }
+
+            function setSmartMode(mode) {
+                smartMode = mode;
+                document.querySelectorAll('.smart-mode-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.mode === mode) btn.classList.add('active');
+                });
+                smartNoteSelect.style.display = mode === 'separate' ? 'inline-block' : 'none';
+                singleSoundInfo.style.display = (mode === 'single' && singleSmartBuffer) ? 'block' : 'none';
+                updateSmartSoundsList();
+            }
+
+            // ============ СИНТЕЗАТОР ============
+            function updateSynthKnobs() {
+                attackVal.textContent = synthParams.attack.toFixed(2);
+                releaseVal.textContent = synthParams.release.toFixed(2);
+                filterVal.textContent = Math.round(synthParams.filter);
+                volumeVal.textContent = synthParams.volume.toFixed(2);
+            }
+
+            function resetSynth() {
+                synthParams = {
+                    waveform: 'sine',
+                    attack: 0.01,
+                    release: 0.3,
+                    filter: 2000,
+                    volume: 0.3
+                };
+                updateSynthKnobs();
+                document.querySelectorAll('.wave-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.wave === 'sine') btn.classList.add('active');
+                });
+            }
+
+            // ============ СОХРАНЕНИЕ / ЗАГРУЗКА ============
+            function saveToGLM() {
+                const data = {
+                    version: 'glm-4.0',
+                    trackLength,
+                    bpm: currentBPM,
+                    smartMode,
+                    synthParams,
+                    tracks: {},
+                    smartSoundsNotes: Object.keys(smartSounds),
+                    hasSingleSound: singleSmartBuffer !== null
+                };
+                INSTRUMENTS.forEach(inst => {
+                    data.tracks[inst] = tracks[inst].map(set => Array.from(set));
+                });
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `composition-${Date.now()}.glm`;
+                a.click();
+                URL.revokeObjectURL(url);
+                alert('💾 Сохранено! Звуки Smart Drum не сохраняются в файл.');
+            }
+
+            function loadFromGLM(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        if (data.tracks) {
+                            trackLength = data.trackLength || 32;
+                            if (data.bpm) setTempo(data.bpm);
+                            if (data.smartMode) setSmartMode(data.smartMode);
+                            if (data.synthParams) {
+                                synthParams = data.synthParams;
+                                updateSynthKnobs();
+                                document.querySelectorAll('.wave-btn').forEach(btn => {
+                                    btn.classList.remove('active');
+                                    if (btn.dataset.wave === synthParams.waveform) btn.classList.add('active');
+                                });
+                            }
+                            INSTRUMENTS.forEach(inst => {
+                                if (data.tracks[inst]) {
+                                    tracks[inst] = data.tracks[inst].map(arr => new Set(arr || []));
+                                    while (tracks[inst].length < trackLength) tracks[inst].push(new Set());
+                                }
+                            });
+                            playhead = 0;
+                            stopPlayback();
+                            renderAll();
+                            alert('📂 Загружено! Звуки Smart Drum загрузите заново.');
+                        }
+                    } catch (err) { alert('❌ Ошибка загрузки'); }
+                };
+                reader.readAsText(file);
+            }
+
+            // ============ КЛАВИАТУРА ============
+            function handleKeyDown(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                const key = e.key.toLowerCase();
+                if (key === '1') currentInstrument = 'piano';
+                if (key === '2') currentInstrument = 'guitar';
+                if (key === '3') currentInstrument = 'drums';
+                if (key === '4') currentInstrument = 'smart';
+                if (key === '5') currentInstrument = 'synth';
+                if (key === 'tab' || key === 'q') { e.preventDefault();
+                    movePlayhead(-1); return; }
+                if (key === 'w') { e.preventDefault();
+                    movePlayhead(1); return; }
+                if (key === 'r' && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                    if (isRecording) {
+                        // Завершаем запись
+                        applyRecordingToTracks();
+                        stopRecording();
+                    } else {
+                        // Начинаем запись
+                        startRecording();
+                    }
+                    return;
+                }
+                const note = noteMap[key];
+                if (note) {
+                    e.preventDefault();
+                    if (isRecording) {
+                        recordNoteEvent(currentInstrument, note);
+                    } else {
+                        toggleNoteInTrack(currentInstrument, playhead, note);
+                    }
+                    if (!isPlaying) playNoteSound(currentInstrument, note);
+                    if (!isRecording) {
+                        playhead = (playhead + 1) % trackLength;
+                    }
+                    renderAll();
+                }
+            }
+
+            // ============ СОБЫТИЯ ============
+            tempoSlider.addEventListener('input', (e) => setTempo(parseInt(e.target.value)));
+            halfTempoBtn.addEventListener('click', () => setTempo(Math.round(currentBPM / 2)));
+            doubleTempoBtn.addEventListener('click', () => setTempo(Math.round(currentBPM * 2)));
+            resetTempoBtn.addEventListener('click', () => setTempo(180));
+
+            addColumnsBtn.addEventListener('click', () => resizeTracks(trackLength + 8));
+            removeColumnsBtn.addEventListener('click', () => resizeTracks(Math.max(4, trackLength - 8)));
+            setLengthBtn.addEventListener('click', () => {
+                const val = parseInt(customLengthInput.value);
+                if (val && val >= 4 && val <= 256) resizeTracks(val);
+            });
+
+            applyTextBtn.addEventListener('click', () => {
+                const text = songTextInput.value.trim();
+                if (!text) return;
+                const instrument = textInputInstrument.value;
+                applyTextToInstrument(text, instrument);
+                playhead = 0;
+                stopPlayback();
+                renderAll();
+            });
+
+            applyMultiTextBtn.addEventListener('click', () => {
+                const text = songTextInput.value.trim();
+                if (!text) return;
+                const success = applyMultiText(text);
+                if (success) {
+                    playhead = 0;
+                    stopPlayback();
+                    renderAll();
+                }
+            });
+
+            clearAllBtn.addEventListener('click', clearAllTracks);
+            songTextInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    const text = songTextInput.value.trim();
+                    if (!text) return;
+                    if (/[PGDSY]:/i.test(text)) {
+                        applyMultiText(text);
+                    } else {
+                        applyTextToInstrument(text, textInputInstrument.value);
+                    }
+                    playhead = 0;
+                    stopPlayback();
+                    renderAll();
+                }
+            });
+
+            playBtn.addEventListener('click', startPlayback);
+            recordBtn.addEventListener('click', () => {
+                if (isRecording) {
+                    applyRecordingToTracks();
+                    stopRecording();
+                } else {
+                    startRecording();
+                }
+            });
+            rewindBtn.addEventListener('click', () => movePlayhead(-1));
+            forwardBtn.addEventListener('click', () => movePlayhead(1));
+            saveGLMBtn.addEventListener('click', saveToGLM);
+            loadGLMBtn.addEventListener('click', () => loadGLMInput.click());
+            loadGLMInput.addEventListener('change', (e) => { if (e.target.files[0]) loadFromGLM(e.target.files[0]); });
+            renderMasterBtn.addEventListener('click', renderMasterTrack);
+
+            uploadSmartSoundBtn.addEventListener('click', () => smartSoundFile.click());
+            smartSoundFile.addEventListener('change', (e) => { if (e.target.files[0]) handleSmartFileUpload(e.target.files[0]); });
+            smartUploadArea.addEventListener('click', (e) => {
+                if (e.target !== smartSoundFile && e.target !== uploadSmartSoundBtn && e.target !== smartNoteSelect)
+                    smartSoundFile.click();
+            });
+            smartUploadArea.addEventListener('dragover', (e) => { e.preventDefault();
+                smartUploadArea.style.borderColor = '#5c8bff'; });
+            smartUploadArea.addEventListener('dragleave', () => { smartUploadArea.style.borderColor = '#3a4255'; });
+            smartUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                smartUploadArea.style.borderColor = '#3a4255';
+                if (e.dataTransfer.files[0]) handleSmartFileUpload(e.dataTransfer.files[0]);
+            });
+            smartModeSelector.addEventListener('click', (e) => {
+                if (e.target.classList.contains('smart-mode-btn')) setSmartMode(e.target.dataset.mode);
+            });
+
+            // Синтезатор
+            waveformSelector.addEventListener('click', (e) => {
+                if (e.target.classList.contains('wave-btn')) {
+                    document.querySelectorAll('.wave-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    synthParams.waveform = e.target.dataset.wave;
+                }
+            });
+            resetSynthBtn.addEventListener('click', resetSynth);
+
+            // Крутилки синтезатора
+            function setupKnob(knob, param, min, max, step, displayEl, format) {
+                let isDragging = false;
+                let startY = 0;
+                let startValue = 0;
+
+                knob.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    startY = e.clientY;
+                    startValue = synthParams[param];
+                    e.preventDefault();
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const deltaY = startY - e.clientY;
+                    const range = max - min;
+                    let newValue = startValue + (deltaY / 100) * range * 0.1;
+                    newValue = Math.max(min, Math.min(max, newValue));
+                    newValue = Math.round(newValue / step) * step;
+                    synthParams[param] = newValue;
+                    if (displayEl) displayEl.textContent = format ? format(newValue) : newValue;
+                });
+
+                window.addEventListener('mouseup', () => {
+                    isDragging = false;
+                });
+            }
+
+            setupKnob(attackKnob, 'attack', 0.001, 1, 0.001, attackVal, v => v.toFixed(3));
+            setupKnob(releaseKnob, 'release', 0.05, 2, 0.01, releaseVal, v => v.toFixed(2));
+            setupKnob(filterKnob, 'filter', 100, 8000, 100, filterVal, v => Math.round(v));
+            setupKnob(volumeKnob, 'volume', 0, 1, 0.01, volumeVal, v => v.toFixed(2));
+
+            window.addEventListener('keydown', handleKeyDown);
+
+            // Инициализация
+            updateTempoDisplay();
+            customLengthInput.value = trackLength;
+            textInputInstrument.value = 'piano';
+            updateSynthKnobs();
+            renderAll();
+        })();
+    </script>
+</body>
+</html>
